@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>EMPLEADO EMTUSA</title>
+  <meta name="theme-color" content="#1e9bdc">
+  <meta name="description" content="Portal del empleado de EMTUSA Huelva">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="EMTUSA">
+  <style>
+    html, body { margin: 0; height: 100%; background: #1e9bdc; overflow: hidden; }
+    #app { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; display: block; background: #fff; }
+    #cargando { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+                background: #1e9bdc; color: #fff; font: 700 1rem system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; z-index: 2; transition: opacity .3s; }
+    #cargando img { width: 96px; height: 96px; border-radius: 22px; }
+    #cargando.oculto { opacity: 0; pointer-events: none; }
+  </style>
+</head>
+<body>
+  <div id="cargando"><img src="icons/icon-192.png" alt=""><div>Cargando EMPLEADO EMTUSA…</div></div>
+  <iframe id="app" title="EMPLEADO EMTUSA" allow="clipboard-write; geolocation; camera"></iframe>
+  <script>
+    // URL de la aplicación web de Apps Script (Implementar → Gestionar implementaciones)
+    var APP_URL = 'https://script.google.com/macros/s/AKfycbxdzxFDPsXhslQ1T85fHa578TbVCxoHZwebwEnv5U4/exec';
+
+    var f = document.getElementById('app');
+    f.addEventListener('load', function () { document.getElementById('cargando').classList.add('oculto'); });
+    f.src = APP_URL + location.search;   // pasa ?vista=taller, etc.
+    setTimeout(function () { document.getElementById('cargando').classList.add('oculto'); }, 12000);
+
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+  </script>
+</body>
+</html>
