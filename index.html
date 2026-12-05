@@ -20,14 +20,79 @@
                 background: #1e9bdc; color: #fff; font: 700 1rem system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; z-index: 2; transition: opacity .3s; }
     #cargando img { width: 96px; height: 96px; border-radius: 22px; }
     #cargando.oculto { opacity: 0; pointer-events: none; }
+
+    /* ---------- Aviso "Instalar" (solo en el navegador, no en la app instalada) ---------- */
+    #instalar {
+      position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom));
+      z-index: 5; display: none; align-items: center; gap: 12px;
+      max-width: 460px; margin: 0 auto; padding: 12px 12px 12px 14px;
+      border-radius: 18px; color: #fff;
+      background: linear-gradient(165deg, #0d3a80 0%, #0a2a5e 60%, #071d45 100%);
+      box-shadow: 0 10px 30px rgba(7, 29, 69, .45);
+      font: 400 .92rem/1.25 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      transform: translateY(140%); transition: transform .35s ease;
+    }
+    #instalar.visible { display: flex; }
+    #instalar.dentro { transform: none; }
+    #instalar img { width: 44px; height: 44px; border-radius: 11px; flex: none; }
+    #instalar .txt { flex: 1; min-width: 0; }
+    #instalar .txt b { display: block; font-size: .98rem; }
+    #instalar .txt span { color: rgba(255, 255, 255, .8); font-size: .82rem; }
+    #instalar .btn-inst {
+      flex: none; border: 0; border-radius: 999px; padding: 10px 18px;
+      background: #fff; color: #0d3a80; font: 700 .9rem system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; cursor: pointer;
+    }
+    #instalar .cerrar {
+      flex: none; width: 30px; height: 30px; border: 0; border-radius: 50%;
+      background: rgba(255, 255, 255, .12); color: #fff; font-size: 1.1rem; line-height: 1; cursor: pointer;
+    }
+
+    /* Pasos para iPhone */
+    #pasosIos {
+      position: fixed; inset: 0; z-index: 6; display: none; align-items: flex-end; justify-content: center;
+      background: rgba(7, 29, 69, .55); font: 400 .95rem/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    #pasosIos.visible { display: flex; }
+    #pasosIos .caja {
+      width: 100%; max-width: 460px; margin: 0 12px calc(12px + env(safe-area-inset-bottom));
+      padding: 20px 20px 16px; border-radius: 22px; background: #fff; color: #0f1d33;
+    }
+    #pasosIos h2 { margin: 0 0 12px; font-size: 1.15rem; color: #0d3a80; }
+    #pasosIos ol { margin: 0 0 16px; padding-left: 22px; }
+    #pasosIos li { margin-bottom: 8px; }
+    #pasosIos .ico { display: inline-block; padding: 0 6px; border-radius: 6px; background: #e8f0fb; color: #1458c7; font-weight: 700; }
+    #pasosIos button {
+      width: 100%; border: 0; border-radius: 999px; padding: 12px; background: #1458c7; color: #fff;
+      font: 700 .95rem system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; cursor: pointer;
+    }
   </style>
 </head>
 <body>
   <div id="cargando"><img src="icons/icon-192.png" alt=""><div>Cargando EMPLEADO EMTUSA…</div></div>
   <iframe id="app" title="EMPLEADO EMTUSA" allow="clipboard-write; geolocation; camera"></iframe>
+
+  <div id="instalar" role="dialog" aria-label="Instalar la aplicación">
+    <img src="icons/icon-192.png" alt="">
+    <div class="txt"><b>Instala EMTUSA</b><span>Tenla en tu pantalla de inicio, como una app.</span></div>
+    <button class="btn-inst" type="button">Instalar</button>
+    <button class="cerrar" type="button" aria-label="Ahora no">×</button>
+  </div>
+
+  <div id="pasosIos" role="dialog" aria-label="Cómo instalar en iPhone">
+    <div class="caja">
+      <h2>Añadir a la pantalla de inicio</h2>
+      <ol>
+        <li>Pulsa el botón <span class="ico">Compartir</span> de Safari (el cuadrado con la flecha hacia arriba).</li>
+        <li>Baja y elige <span class="ico">Añadir a pantalla de inicio</span>.</li>
+        <li>Pulsa <span class="ico">Añadir</span>.</li>
+      </ol>
+      <button type="button">Entendido</button>
+    </div>
+  </div>
+
   <script>
     // URL de la aplicación web de Apps Script (Implementar → Gestionar implementaciones)
-    var APP_URL = 'https://script.google.com/macros/s/AKfycbxVagbHFI-dd5aSRRBgc-iusPsLcfjr0dK4WZ3N1XOdnbF_5Mcn8v9z6dtBjJJIGpOd/exec';
+    var APP_URL = 'https://script.google.com/macros/s/AKfycbxdzxFDPsXhslQ1T85fHa578TbVCxoHZwebwEnv5U4/exechttps://script.google.com/macros/s/AKfycbxVagbHFI-dd5aSRRBgc-iusPsLcfjr0dK4WZ3N1XOdnbF_5Mcn8v9z6dtBjJJIGpOd/exec';
 
     var f = document.getElementById('app');
     f.addEventListener('load', function () { document.getElementById('cargando').classList.add('oculto'); });
@@ -35,6 +100,67 @@
     setTimeout(function () { document.getElementById('cargando').classList.add('oculto'); }, 12000);
 
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+
+    // ---------- Botón "Instalar" ----------
+    (function () {
+      var CLAVE = 'emtusaInstalarCerrado';
+      var DIAS_SIN_MOSTRAR = 14;
+      var aviso = document.getElementById('instalar');
+      var pasos = document.getElementById('pasosIos');
+      var evento = null;   // beforeinstallprompt guardado (Android / Chrome / Edge)
+
+      var instalada = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+      var esIos = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+      function cerradoHacePoco() {
+        try {
+          var t = parseInt(localStorage.getItem(CLAVE), 10);
+          return t && (Date.now() - t) < DIAS_SIN_MOSTRAR * 864e5;
+        } catch (e) { return false; }
+      }
+      function mostrar() {
+        if (instalada || cerradoHacePoco()) return;
+        aviso.classList.add('visible');
+        setTimeout(function () { aviso.classList.add('dentro'); }, 30);
+      }
+      function ocultar(recordar) {
+        aviso.classList.remove('dentro');
+        setTimeout(function () { aviso.classList.remove('visible'); }, 350);
+        if (recordar) { try { localStorage.setItem(CLAVE, String(Date.now())); } catch (e) {} }
+      }
+
+      // Android y PC: el navegador avisa de que se puede instalar
+      window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        evento = e;
+        setTimeout(mostrar, 2500);   // tras cargar el portal
+      });
+      window.addEventListener('appinstalled', function () { instalada = true; ocultar(false); });
+
+      aviso.querySelector('.btn-inst').addEventListener('click', function () {
+        if (evento) {
+          evento.prompt();
+          evento.userChoice.then(function (r) {
+            evento = null;
+            ocultar(r.outcome !== 'accepted');
+          });
+        } else if (esIos) {
+          pasos.classList.add('visible');
+        }
+      });
+      aviso.querySelector('.cerrar').addEventListener('click', function () { ocultar(true); });
+      pasos.querySelector('button').addEventListener('click', function () {
+        pasos.classList.remove('visible');
+        ocultar(true);
+      });
+      pasos.addEventListener('click', function (e) { if (e.target === pasos) pasos.classList.remove('visible'); });
+
+      // iPhone: Safari no avisa, así que se enseñan los pasos
+      if (esIos && !instalada) {
+        aviso.querySelector('.btn-inst').textContent = 'Cómo';
+        setTimeout(mostrar, 2500);
+      }
+    })();
   </script>
 </body>
 </html>
