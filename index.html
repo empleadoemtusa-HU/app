@@ -20,6 +20,8 @@
                 background: #1e9bdc; color: #fff; font: 700 1rem system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; z-index: 2; transition: opacity .3s; }
     #cargando img { width: 96px; height: 96px; border-radius: 22px; }
     #cargando.oculto { opacity: 0; pointer-events: none; }
+    #cargando img { animation: lat 1.8s ease-in-out infinite; }
+    @keyframes lat { 0%,100% { transform: scale(1); } 15% { transform: scale(1.08); } 30% { transform: scale(1); } 45% { transform: scale(1.05); } }
 
     /* ---------- Aviso "Instalar" (solo en el navegador, no en la app instalada) ---------- */
     #instalar {
@@ -95,9 +97,12 @@
     var APP_URL = 'https://script.google.com/macros/s/AKfycbxVagbHFI-dd5aSRRBgc-iusPsLcfjr0dK4WZ3N1XOdnbF_5Mcn8v9z6dtBjJJIGpOd/exec';
 
     var f = document.getElementById('app');
-    f.addEventListener('load', function () { document.getElementById('cargando').classList.add('oculto'); });
+    // La pantalla de carga se quita cuando la app avisa de que ya se ve (no al cargar el marco,
+    // que llega antes y dejaba la pantalla en blanco). Por si acaso, se quita a los 25 s.
+    function quitarCarga() { document.getElementById('cargando').classList.add('oculto'); }
+    window.addEventListener('message', function (e) { if (e.data && e.data.emtusa === 'lista') quitarCarga(); });
     f.src = APP_URL + location.search;   // pasa ?vista=taller, etc.
-    setTimeout(function () { document.getElementById('cargando').classList.add('oculto'); }, 12000);
+    setTimeout(quitarCarga, 25000);
 
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
 
