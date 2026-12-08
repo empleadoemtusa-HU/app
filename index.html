@@ -13,9 +13,25 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="EMTUSA">
+  <script>
+    // En Safari (sin instalar) no hace falta dibujar debajo de la barra de estado: sin viewport-fit=cover
+    // el navegador deja la página siempre por debajo de la hora y la cobertura.
+    (function () {
+      var instalada = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+      if (!instalada) {
+        var m = document.querySelector('meta[name="viewport"]');
+        if (m) m.setAttribute('content', 'width=device-width, initial-scale=1');
+      }
+    })();
+  </script>
   <style>
-    html, body { margin: 0; height: 100%; background: #1e9bdc; overflow: hidden; }
-    #app { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; display: block; background: #fff; }
+    html, body { margin: 0; height: 100%; background: #0d3a80; overflow: hidden; }
+    /* iPhone (app instalada): la barra de estado (hora, 5G, batería) es transparente y quedaba encima
+       de la app, tapando la cabecera y el botón del menú. La app (dentro del iframe) no conoce ese
+       hueco, así que es el marco el que empieza justo debajo de la barra de estado.
+       En Android y en el navegador env(safe-area-inset-top) vale 0 y no cambia nada. */
+    #app { position: fixed; top: env(safe-area-inset-top, 0px); left: 0; right: 0; bottom: 0;
+           width: 100%; height: auto; border: 0; display: block; background: #fff; }
     #cargando { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
                 background: #1e9bdc; color: #fff; font: 700 1rem system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; z-index: 2; transition: opacity .3s; }
     #cargando img { width: 96px; height: 96px; border-radius: 22px; }
@@ -97,6 +113,31 @@
     var APP_URL = 'https://script.google.com/macros/s/AKfycbxVagbHFI-dd5aSRRBgc-iusPsLcfjr0dK4WZ3N1XOdnbF_5Mcn8v9z6dtBjJJIGpOd/exec';
 
     var f = document.getElementById('app');
+
+    // ---------- iPhone: dejar libre la barra de estado (hora, 5G, batería) ----------
+    // Se mide env(safe-area-inset-top). Si en la app instalada sale 0 pero la página ocupa toda la pantalla
+    // (la barra de estado queda encima), se usa el alto típico de esa barra según el modelo de iPhone.
+    (function () {
+      var esIos = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      var sonda = document.createElement('div');
+      sonda.style.cssText = 'position:fixed;top:0;left:0;width:0;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none';
+      document.body.appendChild(sonda);
+      function altoBarraEstado() {
+        var h = sonda.offsetHeight || 0;
+        if (h > 0 || !esIos) return h;
+        var instalada = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+        var vertical = window.innerHeight > window.innerWidth;
+        var pantallaCompleta = window.innerHeight >= Math.max(screen.height, screen.width) - 2;
+        if (!instalada || !vertical || !pantallaCompleta) return 0;
+        var alto = Math.max(screen.height, screen.width);
+        return alto >= 852 ? 59 : (alto >= 812 ? 47 : 20);   // isla dinámica · muesca · botón de inicio
+      }
+      function ajustar() { f.style.top = altoBarraEstado() + 'px'; }
+      ajustar();
+      window.addEventListener('resize', ajustar);
+      window.addEventListener('orientationchange', function () { setTimeout(ajustar, 300); });
+      window.addEventListener('pageshow', ajustar);
+    })();
     // La pantalla de carga se quita cuando la app avisa de que ya se ve (no al cargar el marco,
     // que llega antes y dejaba la pantalla en blanco). Por si acaso, se quita a los 25 s.
     function quitarCarga() { document.getElementById('cargando').classList.add('oculto'); }
