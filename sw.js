@@ -1,5 +1,5 @@
 // Service worker de la lanzadora EMTUSA. Sube VERSION si cambias iconos o archivos.
-var VERSION = 'emtusa-v10';
+var VERSION = 'emtusa-v11';
 var ARCHIVOS = ['./', 'index.html', 'offline.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', function (e) {
