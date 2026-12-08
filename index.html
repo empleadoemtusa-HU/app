@@ -31,7 +31,8 @@
        hueco, así que es el marco el que empieza justo debajo de la barra de estado.
        En Android y en el navegador env(safe-area-inset-top) vale 0 y no cambia nada. */
     #app { position: fixed; top: env(safe-area-inset-top, 0px); left: 0; right: 0; bottom: 0;
-           width: 100%; height: auto; border: 0; display: block; background: #fff; }
+           /* Un iframe no se estira con top + bottom (se queda en 150 px): el alto se pone explícito. */
+           width: 100%; height: calc(100% - env(safe-area-inset-top, 0px)); border: 0; display: block; background: #fff; }
     #cargando { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
                 background: #1e9bdc; color: #fff; font: 700 1rem system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; z-index: 2; transition: opacity .3s; }
     #cargando img { width: 96px; height: 96px; border-radius: 22px; }
@@ -132,7 +133,11 @@
         var alto = Math.max(screen.height, screen.width);
         return alto >= 852 ? 59 : (alto >= 812 ? 47 : 20);   // isla dinámica · muesca · botón de inicio
       }
-      function ajustar() { f.style.top = altoBarraEstado() + 'px'; }
+      function ajustar() {
+        var h = altoBarraEstado();
+        f.style.top = h + 'px';
+        f.style.height = 'calc(100% - ' + h + 'px)';
+      }
       ajustar();
       window.addEventListener('resize', ajustar);
       window.addEventListener('orientationchange', function () { setTimeout(ajustar, 300); });
