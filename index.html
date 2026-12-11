@@ -11,7 +11,9 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <!-- iPhone: barra de estado normal (no transparente). Así el propio iPhone coloca la app
+       DEBAJO de la hora y la batería, sin tener que calcular ningún hueco. -->
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="EMTUSA">
   <script>
     // En Safari (sin instalar) no hace falta dibujar debajo de la barra de estado: sin viewport-fit=cover
@@ -33,6 +35,11 @@
     #app { position: fixed; top: env(safe-area-inset-top, 0px); left: 0; right: 0; bottom: 0;
            /* Un iframe no se estira con top + bottom (se queda en 150 px): el alto se pone explícito. */
            width: 100%; height: calc(100% - env(safe-area-inset-top, 0px)); border: 0; display: block; background: #fff; }
+    /* Franja que ocupa el hueco de la barra de estado del iPhone (hora, 5G, batería).
+       Solo se ve cuando la app instalada queda debajo de esa barra; si no, está oculta. */
+    #barraEstado { position: fixed; top: 0; left: 0; right: 0; height: 0; z-index: 3; display: none;
+                   background: linear-gradient(180deg, #071d45 0%, #0d3a80 100%); pointer-events: none; }
+    #barraEstado.visible { display: block; }
     #cargando { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
                 background: #1e9bdc; color: #fff; font: 700 1rem system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; z-index: 2; transition: opacity .3s; }
     #cargando img { width: 96px; height: 96px; border-radius: 22px; }
@@ -88,6 +95,7 @@
 </head>
 <body>
   <div id="cargando"><img src="icons/icon-192.png" alt=""><div>Cargando EMPLEADO EMTUSA…</div></div>
+  <div id="barraEstado" aria-hidden="true"></div>
   <iframe id="app" title="EMPLEADO EMTUSA" allow="clipboard-write; geolocation; camera"></iframe>
 
   <div id="instalar" role="dialog" aria-label="Instalar la aplicación">
@@ -125,18 +133,26 @@
       document.body.appendChild(sonda);
       function altoBarraEstado() {
         var h = sonda.offsetHeight || 0;
-        if (h > 0 || !esIos) return h;
+        if (!esIos) return h;
         var instalada = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
         var vertical = window.innerHeight > window.innerWidth;
+        // Solo hay que dejar hueco si la app ocupa TODA la pantalla (barra de estado transparente encima).
+        // Con la barra de estado normal el iPhone ya la deja debajo y aquí sale 0.
         var pantallaCompleta = window.innerHeight >= Math.max(screen.height, screen.width) - 2;
-        if (!instalada || !vertical || !pantallaCompleta) return 0;
+        if (!instalada || !vertical || !pantallaCompleta) return h;
         var alto = Math.max(screen.height, screen.width);
-        return alto >= 852 ? 59 : (alto >= 812 ? 47 : 20);   // isla dinámica · muesca · botón de inicio
+        var porModelo = alto >= 852 ? 59 : (alto >= 812 ? 47 : 20);   // isla dinámica · muesca · botón de inicio
+        return Math.max(h, porModelo);   // nunca menos de lo que mide la barra en ese modelo
       }
       function ajustar() {
         var h = altoBarraEstado();
         f.style.top = h + 'px';
         f.style.height = 'calc(100% - ' + h + 'px)';
+        var barra = document.getElementById('barraEstado');
+        if (barra) {
+          barra.style.height = h + 'px';
+          barra.classList.toggle('visible', h > 0);
+        }
       }
       ajustar();
       window.addEventListener('resize', ajustar);
